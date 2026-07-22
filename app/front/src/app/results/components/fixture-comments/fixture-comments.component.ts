@@ -1,6 +1,7 @@
-import { Component, signal, inject, computed, linkedSignal } from '@angular/core';
+import { Component, signal, computed, inject, linkedSignal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { of, forkJoin, firstValueFrom } from 'rxjs';
 import { catchError, filter, map, switchMap, tap } from 'rxjs/operators';
@@ -18,6 +19,7 @@ import { Fixture, Comment } from '../../types/results.types';
 export class FixtureCommentsComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly sanitizer = inject(DomSanitizer);
   protected readonly resultsService = inject(ResultsService);
   protected readonly authService = inject(AuthService);
 
@@ -176,5 +178,10 @@ export class FixtureCommentsComponent {
       fixture.penaltiesHome !== undefined &&
       fixture.penaltiesAway !== undefined
     );
+  }
+
+  // Allows basic HTML formatting (bold, links, etc.) in comment text
+  protected getSafeHtml(content: string): SafeHtml {
+    return this.sanitizer.bypassSecurityTrustHtml(content);
   }
 }

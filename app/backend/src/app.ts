@@ -22,14 +22,14 @@ app.use(
   }),
 );
 
-app.use(
+/* app.use(
   rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 100,
     standardHeaders: true,
     legacyHeaders: false,
   }),
-);
+); */
 
 app.use(requestId);
 app.use(httpLogger);

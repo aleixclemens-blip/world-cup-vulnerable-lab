@@ -1,4 +1,4 @@
-import { Repository, Like, FindManyOptions } from "typeorm";
+import { Repository, Like } from "typeorm";
 import { Team } from "../entities/Team";
 import { User } from "../entities/User";
 import { NotFoundError } from "../lib/errors";
@@ -11,27 +11,53 @@ export class TeamsService {
 
   async getTeamsWithGroups(
     name?: string,
-    orderBy?: "id" | "name" | "founded" | "mainStadium" | "mainStadiumCity" | "groupId" | "worldCupsWon" | "continentCupsWon" | "continentCupName",
+    orderBy?: string,
     orderDir?: "asc" | "desc" | "ASC" | "DESC"
   ): Promise<Team[]> {
-    const findOptions: FindManyOptions<Team> = {
-      relations: ["group"],
-    };
+    // Refactored to raw query to support sorting by joined columns (e.g. group.name)
+    const dir = orderDir?.toUpperCase() === "DESC" ? "DESC" : "ASC";
+    const params: unknown[] = [];
+
+    let sql = `
+      SELECT
+        t.id, t.name, t.founded, t.main_stadium AS mainStadium,
+        t.main_stadium_city AS mainStadiumCity, t.group_id AS groupId,
+        t.world_cups_won AS worldCupsWon, t.continent_cups_won AS continentCupsWon,
+        t.continent_cup_name AS continentCupName,
+        g.id AS group__id, g.name AS group__name
+      FROM TEAMS t
+      LEFT JOIN \`GROUPS\` g ON t.group_id = g.id
+    `;
 
     if (name) {
-      findOptions.where = {
-        name: Like(`%${name}%`),
-      };
+      params.push(`%${name}%`);
+      sql += ` WHERE t.name LIKE ?`;
     }
 
     if (orderBy) {
-      const dir = orderDir?.toUpperCase() === "DESC" ? "DESC" : "ASC";
-      findOptions.order = {
-        [orderBy]: dir,
-      };
+      sql += ` ORDER BY ${orderBy} ${dir}`;
     }
 
-    return this.teamRepository.find(findOptions);
+    const rows = await this.teamRepository.query(sql, params) as Record<string, unknown>[];
+
+    // Map flat rows back to Team shape with nested group
+    return rows.map((row) => {
+      const team = this.teamRepository.create({
+        id: row["id"] as number,
+        name: row["name"] as string,
+        founded: row["founded"] as number,
+        mainStadium: row["mainStadium"] as string,
+        mainStadiumCity: row["mainStadiumCity"] as string,
+        groupId: row["groupId"] as number | null,
+        worldCupsWon: row["worldCupsWon"] as number,
+        continentCupsWon: row["continentCupsWon"] as number,
+        continentCupName: row["continentCupName"] as string,
+      });
+      if (row["group__id"] !== null) {
+        team.group = { id: row["group__id"] as number, name: row["group__name"] as string };
+      }
+      return team;
+    });
   }
 
   async addFavoriteTeam(userId: number, teamId: number): Promise<void> {
