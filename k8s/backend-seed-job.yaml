@@ -1,0 +1,42 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: backend-seed
+  namespace: world-cup
+spec:
+  template:
+    metadata:
+      labels:
+        app: backend-seed
+    spec:
+      containers:
+        - name: seeder
+          image: world-cup-backend:latest
+          imagePullPolicy: Never
+          command: ["node", "dist/scripts/seed.js"]
+          envFrom:
+            - configMapRef:
+                name: world-cup-config
+          env:
+            - name: MYSQL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: world-cup-secrets
+                  key: mysql-password
+            - name: COOKIE_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: world-cup-secrets
+                  key: cookie-secret
+            - name: JWT_ACCESS_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: world-cup-secrets
+                  key: jwt-access-secret
+            - name: JWT_REFRESH_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: world-cup-secrets
+                  key: jwt-refresh-secret
+      restartPolicy: OnFailure
+  backoffLimit: 5

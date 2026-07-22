@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: world-cup-config
+  namespace: world-cup
+data:
+  NODE_ENV: "production"
+  FRONTEND_URL: "http://world-cup-tracker"
+  MYSQL_HOST: "db"
+  MYSQL_USERNAME: "admin"
+  MYSQL_DB: "world-cup"
+  PORT: "7000"
+  ACCESES_TOKEN_EXPIRE: "15m"
+  REFRESH_TOKEN_EXPIRE: "7d"
