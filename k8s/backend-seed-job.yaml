@@ -9,6 +9,8 @@ spec:
       labels:
         app: backend-seed
     spec:
+      serviceAccountName: job-sa
+      automountServiceAccountToken: false
       containers:
         - name: seeder
           image: world-cup-backend:latest

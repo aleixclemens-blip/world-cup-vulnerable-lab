@@ -11,6 +11,7 @@ This document details the security vulnerabilities identified, exploited, and re
    - [Exploitation & Reverse Shell](#exploitation--reverse-shell)
    - [Vulnerable Code Analysis](#vulnerable-code-analysis)
    - [Privilege Escalation in Kubernetes](#privilege-escalation-in-kubernetes)
+   - [Kubernetes RBAC Remediation & Token Hardening](#kubernetes-rbac-remediation--token-hardening)
 2. [SQL Injection (SQLi)](#2-sql-injection-sqli)
    - [Discovery](#discovery-1)
    - [Time-Based Injection Verification](#time-based-injection-verification)
@@ -155,6 +156,48 @@ Manifest command:
 Catching the reverse shell on the attacker listener yielded root privileges on the underlying host node, allowing full access to host files including `/host/root/flag.txt`:
 
 ![Root Access and Host Flag Read](docs/images/12_rce_host_root_shell_flag.png)
+
+---
+
+### Kubernetes RBAC Remediation & Token Hardening
+
+To mitigate this container-to-cluster escalation vector, defense-in-depth measures were implemented at the Kubernetes configuration level:
+
+1. **Dedicated ServiceAccount & Disabling Automatic Token Mount**:
+   A dedicated ServiceAccount (`backend-sa`) was defined for the backend deployment, and `automountServiceAccountToken` was explicitly set to `false`. This prevents Kubernetes from automatically mounting API tokens into the pod filesystem when API access is not required by the application logic.
+
+![RBAC ServiceAccount Definition](docs/images/12b_rce_k8s_rbac_serviceaccount.png)
+![Deployment Token Hardening](docs/images/12c_rce_k8s_rbac_deployment.png)
+
+```yaml
+# k8s/rbac.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: backend-sa
+  namespace: world-cup
+
+# k8s/backend.yaml
+spec:
+  template:
+    spec:
+      serviceAccountName: backend-sa
+      automountServiceAccountToken: false
+```
+
+2. **Verification of Remediation**:
+   Re-running the RCE payload inside the compromised container confirms that:
+   - The token file `/var/run/secrets/kubernetes.io/serviceaccount/token` no longer exists.
+   - Any attempt by `kubectl` to query the API server is refused (`The connection to the server localhost:8080 was refused`), completely neutralizing the cluster escalation vector even if an RCE vulnerability exists in the application code.
+
+![RBAC Remediation Verification](docs/images/12d_rce_k8s_rbac_verification.png)
+
+```bash
+/usr/src/app # cat /var/run/secrets/kubernetes.io/serviceaccount/token
+cat: can't open '/var/run/secrets/kubernetes.io/serviceaccount/token': No such file or directory
+/usr/src/app # /tmp/kubectl auth can-i --list
+The connection to the server localhost:8080 was refused - did you specify the right host or port?
+```
 
 ---
 

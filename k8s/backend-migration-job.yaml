@@ -9,6 +9,8 @@ spec:
       labels:
         app: backend-migration
     spec:
+      serviceAccountName: job-sa
+      automountServiceAccountToken: false
       containers:
         - name: migration-runner
           image: world-cup-backend:latest

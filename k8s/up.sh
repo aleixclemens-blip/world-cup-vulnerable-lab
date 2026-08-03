@@ -40,9 +40,10 @@ done
 
 echo "=== Starting World Cup Tracker Deployment ==="
 
-# 1. Apply Namespace
-echo "Creating namespace (if not exists)..."
+# 1. Apply Namespace and RBAC
+echo "Creating namespace and applying RBAC (if not exists)..."
 microk8s kubectl apply -f "${SCRIPT_DIR}/namespace.yaml"
+microk8s kubectl apply -f "${SCRIPT_DIR}/rbac.yaml"
 
 # 2. Apply ConfigMap, Secrets, and Volumes
 echo "Applying secrets, configurations, and volumes..."

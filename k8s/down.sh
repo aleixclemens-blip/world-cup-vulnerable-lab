@@ -25,4 +25,4 @@ echo "Deleting prior jobs..."
 microk8s kubectl delete job backend-seed backend-migration -n world-cup --ignore-not-found
 
 echo "=== Teardown Completed ==="
-echo "Note: The Namespace, ConfigMaps, Secrets, and PersistentVolumeClaims have been kept so your data is preserved."
+echo "Note: The Namespace, ConfigMaps, Secrets, RBAC resources, and PersistentVolumeClaims have been kept so your data is preserved."
